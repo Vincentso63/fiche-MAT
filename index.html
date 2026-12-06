@@ -1,0 +1,946 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style id="v2-mobile">
+.mobile-v2-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;display:flex;gap:8px;z-index:9999;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+.mobile-v2-bar button{flex:1;padding:14px;font-weight:bold}
+</style>
+</head><body>
+<title>Fiche de mise au travail</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Concept : un formulaire de chantier en 5 étapes, une seule colonne, grandes zones tactiles.
+   Encre bleu nuit, orange de sécurité réservé aux actions. */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #5b6577;
+  --line: #d3d9e2;
+  --field: #f7f9fb;
+  --accent: #c2410c;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde8dc;
+  --ok: #2b8a3e;
+  --ok-soft: #dff3e4;
+  --warn: #9a6700;
+  --warn-soft: #fdf0c8;
+  --danger: #b42318;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1522; --surface: #17212f; --ink: #e8ecf3; --muted: #9aa6b8; --line: #2a374b; --field: #101a28;
+    --accent: #ff8a3d; --accent-ink: #1a1206; --accent-soft: #3a2415;
+    --ok: #6fcf86; --ok-soft: #153322; --warn: #f2c14e; --warn-soft: #382c0e; --danger: #ff8e82;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1522; --surface: #17212f; --ink: #e8ecf3; --muted: #9aa6b8; --line: #2a374b; --field: #101a28;
+  --accent: #ff8a3d; --accent-ink: #1a1206; --accent-soft: #3a2415;
+  --ok: #6fcf86; --ok-soft: #153322; --warn: #f2c14e; --warn-soft: #382c0e; --danger: #ff8e82;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--font-body); padding-block: 0 96px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+.wrap { max-width: 720px; margin: 0 auto; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+
+/* En-tête */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { padding-block: 14px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+h1 { font: 700 28px/1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 13px/1 var(--font-body); letter-spacing: .04em; text-transform: uppercase; padding: 7px 11px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.numfiche { font: 600 14px var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Étapes */
+.steps { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.steps .wrap { display: flex; gap: 8px; overflow-x: auto; padding-block: 8px; scrollbar-width: none; }
+.steps button { flex: 0 0 auto; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 500 14px var(--font-body); cursor: pointer; }
+.steps b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--line); color: var(--ink); font: 700 14px var(--font-display); }
+.steps button.done b { background: var(--ok); color: #fff; }
+.steps button.done { border-color: var(--ok); }
+
+/* Cartes d'étape */
+main { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+.card h2 { margin: 0; font: 700 22px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
+.card h2 .n { width: 30px; height: 30px; border-radius: 6px; background: var(--ink); color: var(--surface); display: grid; place-items: center; font-size: 18px; }
+.card h3 { margin: 4px 0 -4px; font: 600 14px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid .full { grid-column: 1 / -1; }
+@media (max-width: 460px) { .grid { grid-template-columns: 1fr; } }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: var(--muted); min-width: 0; }
+input[type=text], input[type=tel], input[type=email], input[type=date], input[type=time], textarea {
+  width: 100%; min-height: 48px; padding: 10px 12px; font: 400 16px var(--font-body); color: var(--ink);
+  background: var(--field); border: 1px solid var(--line); border-radius: 8px; appearance: none; -webkit-appearance: none;
+}
+textarea { min-height: 96px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, .chip input:focus-visible + span, .check input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+input:disabled, textarea:disabled { opacity: .7; }
+
+/* Pastilles à cocher */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; }
+.chip input, .check input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--field); font-size: 15px; font-weight: 500; }
+.chip input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.chip input:checked + span::before { content: "✓"; margin-right: 6px; color: var(--accent); font-weight: 700; }
+.checks { display: flex; flex-direction: column; gap: 8px; }
+.check { position: relative; }
+.check span { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--field); font-size: 15px; }
+.check span::before { content: ""; flex: 0 0 24px; height: 24px; border-radius: 6px; border: 2px solid var(--muted); background: var(--surface); }
+.check input:checked + span { border-color: var(--ok); background: var(--ok-soft); }
+.check input:checked + span::before { background: var(--ok); border-color: var(--ok); content: "✓"; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; width: max-content; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.seg span { display: grid; place-items: center; min-width: 84px; min-height: 46px; padding: 0 16px; font-weight: 600; background: var(--field); }
+.seg input:checked + span { background: var(--ink); color: var(--surface); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* Urgence */
+.urg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.urg div { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; text-align: center; font-size: 12px; color: var(--muted); }
+.urg b { display: block; font: 700 26px/1.1 var(--font-display); color: var(--danger); }
+
+/* Signatures */
+.note { background: var(--warn-soft); color: var(--ink); border-radius: 8px; padding: 12px; font-size: 15px; font-style: italic; }
+.padbox { position: relative; }
+canvas.pad { display: block; width: 100%; aspect-ratio: 8 / 3; background: #fff; border: 2px dashed var(--muted); border-radius: 8px; touch-action: none; }
+.padhint { position: absolute; inset: 0; display: grid; place-items: center; color: #8a94a6; font: 600 18px var(--font-display); letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+.padhint[hidden] { display: none; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+button.btn { min-height: 48px; padding: 0 18px; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); font: 600 16px var(--font-body); cursor: pointer; }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1 1 200px; }
+button.btn.ghost { border-color: var(--line); color: var(--muted); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.people li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.people .nm { font-weight: 600; overflow-wrap: anywhere; }
+.people .meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.people img { grid-column: 1; grid-row: 3; height: 44px; width: auto; max-width: 100%; background: #fff; border-radius: 4px; border: 1px solid var(--line); }
+.people .del { grid-column: 2; grid-row: 1 / span 3; align-self: start; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--danger); font: 600 14px var(--font-body); cursor: pointer; }
+.empty { color: var(--muted); font-size: 15px; }
+.missing { background: var(--warn-soft); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.missing ul { margin: 4px 0 0; padding-left: 18px; }
+.opened { background: var(--ok-soft); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.opened img { height: 56px; width: auto; max-width: 100%; align-self: flex-start; background: #fff; border-radius: 4px; border: 1px solid var(--line); }
+.msg { min-height: 22px; font-size: 14px; color: var(--muted); }
+.msg.err { color: var(--danger); }
+.copybox { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.foot { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 0 0; }
+@media (prefers-reduced-motion: no-preference) { .steps button, .chip span, .check span { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Fiche de mise au travail</h1>
+      <div class="sub">MASE 2024 · à remplir avant de démarrer l'intervention</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+      <span class="pill" id="status">Brouillon</span>
+      <span class="numfiche" id="numfiche">MAT-…</span>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" aria-label="Étapes de la fiche">
+  <div class="wrap" id="steps"></div>
+</nav>
+
+<main class="wrap">
+<fieldset id="lock">
+
+<section class="card" id="s1">
+  <h2><span class="n">1</span>Identification</h2>
+  <div class="grid">
+    <label class="f" for="f-client">Client<input type="text" id="f-client" data-k="client" autocomplete="off"></label>
+    <label class="f" for="f-site">Site<input type="text" id="f-site" data-k="site" autocomplete="off"></label>
+    <label class="f" for="f-affaire">N° d'affaire<input type="text" id="f-affaire" data-k="affaire" autocomplete="off"></label>
+    <label class="f" for="f-date">Date d'intervention<input type="date" id="f-date" data-k="date"></label>
+    <label class="f" for="f-resp">Responsable de l'intervention<input type="text" id="f-resp" data-k="resp" autocomplete="name"></label>
+    <label class="f" for="f-tel">Téléphone<input type="tel" id="f-tel" data-k="tel" autocomplete="tel"></label>
+    <label class="f" for="f-ra">Responsable d'affaire<input type="text" id="f-ra" data-k="ra" autocomplete="off"></label>
+    <label class="f" for="f-ramail">E-mail du responsable d'affaire<input type="email" id="f-ramail" data-k="raMail" autocomplete="off" inputmode="email"></label>
+    <label class="f" for="f-hdeb">Date de début prévue<input type="date" id="f-hdeb" data-k="hDeb"></label>
+    <label class="f" for="f-hfin">Date de fin prévue<input type="date" id="f-hfin" data-k="hFin"></label>
+  </div>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="n">2</span>Tâche</h2>
+  <label class="f" for="f-tache">Travaux à réaliser, matériel utilisé, mode opératoire
+    <textarea id="f-tache" data-k="tache" rows="4"></textarea></label>
+  <div>
+    <h3 style="margin-bottom:8px">Co-activité</h3>
+    <div class="seg" role="radiogroup" aria-label="Co-activité">
+      <label><input type="radio" name="coact" id="coact-non" value="non" checked><span>Non</span></label>
+      <label><input type="radio" name="coact" id="coact-oui" value="oui"><span>Oui</span></label>
+    </div>
+  </div>
+  <label class="f" for="f-coactdet" id="coactDetWrap" hidden>Avec qui / où
+    <input type="text" id="f-coactdet" data-k="coactDet" autocomplete="off"></label>
+  <div>
+    <h3 style="margin-bottom:8px">Documents associés</h3>
+    <div class="chips" data-group="docs"></div>
+  </div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="n">3</span>Risques et prévention</h2>
+  <div>
+    <h3 style="margin-bottom:8px">Risques identifiés</h3>
+    <div class="chips" data-group="risques"></div>
+  </div>
+  <label class="f" for="f-risqueautre">Autre risque (à préciser)
+    <input type="text" id="f-risqueautre" data-k="risqueAutre" autocomplete="off"></label>
+  <label class="f" for="f-mesures">Mesures de prévention mises en œuvre (pour chaque risque coché)
+    <textarea id="f-mesures" data-k="mesures" rows="4"></textarea></label>
+  <div>
+    <h3 style="margin-bottom:8px">EPI obligatoires</h3>
+    <div class="chips" data-group="epi"></div>
+  </div>
+  <label class="f" for="f-epiautre">Autre EPI (à préciser)
+    <input type="text" id="f-epiautre" data-k="epiAutre" autocomplete="off"></label>
+  <div>
+    <h3 style="margin-bottom:8px">Vérifications avant démarrage</h3>
+    <div class="checks" data-group="verifs"></div>
+  </div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="n">4</span>Urgence</h2>
+  <div class="urg" aria-label="Numéros d'urgence">
+    <div><b>15</b>SAMU</div><div><b>18</b>Pompiers</div><div><b>17</b>Police</div><div><b>112</b>Européen</div>
+  </div>
+  <div class="grid">
+    <label class="f" for="f-rass">Point de rassemblement<input type="text" id="f-rass" data-k="rass" autocomplete="off"></label>
+    <label class="f" for="f-sst">Secouriste (SST) présent<input type="text" id="f-sst" data-k="sst" autocomplete="off"></label>
+  </div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="n">5</span>Signatures</h2>
+  <div class="note">J'ai pris connaissance des risques et des mesures de prévention de cette intervention, je dispose des habilitations nécessaires, et je peux arrêter le travail en cas de danger (droit d'alerte et de retrait).</div>
+
+  <h3>Chaque participant signe à son tour</h3>
+  <div class="grid">
+    <label class="f" for="p-nom">Nom et prénom<input type="text" id="p-nom" autocomplete="off"></label>
+    <label class="f" for="p-ent">Entreprise<input type="text" id="p-ent" autocomplete="off"></label>
+    <label class="f full" for="p-hab">Habilitations (facultatif)<input type="text" id="p-hab" autocomplete="off" placeholder="Ex. B1V, CACES R489, travail en hauteur"></label>
+  </div>
+  <div class="checks"><label class="check"><input type="checkbox" id="p-ok"><span>J'ai lu et j'accepte l'engagement ci-dessus</span></label></div>
+  <div class="padbox"><canvas class="pad" id="pad1" aria-label="Zone de signature du participant"></canvas><div class="padhint" id="hint1">Signez ici</div></div>
+  <div class="row">
+    <button type="button" class="btn ghost" id="clear1">Effacer</button>
+    <button type="button" class="btn primary" id="add1">Valider ma signature</button>
+  </div>
+  <div class="msg" id="msg1" role="status" aria-live="polite"></div>
+
+  <h3>Signataires (<span id="count">0</span>)</h3>
+  <ul class="people" id="people"></ul>
+  <div class="empty" id="peopleEmpty">Personne n'a encore signé.</div>
+</section>
+
+<section class="card" id="s5b">
+  <h2><span class="n" style="background:var(--accent);color:var(--accent-ink)">✓</span>Validation</h2>
+  <div class="empty" id="validHint">Le responsable signe, puis valide : la fiche est figée et la fenêtre d'envoi du PDF au responsable d'affaire s'ouvre aussitôt.</div>
+  <div id="openForm">
+    <div class="padbox"><canvas class="pad" id="pad2" aria-label="Zone de signature du responsable"></canvas><div class="padhint" id="hint2">Signature du responsable</div></div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn ghost" id="clear2">Effacer</button>
+      <button type="button" class="btn primary" id="open">Valider la fiche</button>
+    </div>
+    <div class="missing" id="missing" hidden style="margin-top:10px"></div>
+  </div>
+  <div class="opened" id="openedBox" hidden>
+    <strong id="openedTxt"></strong>
+    <img id="openedSig" alt="Signature du responsable">
+  </div>
+</section>
+
+
+</fieldset>
+
+<section class="card" id="s7">
+  <h2><span class="n" style="background:var(--ok);color:#fff">↓</span>PDF et résumé</h2>
+  <div class="msg" id="msg3" role="status" aria-live="polite"></div>
+  <div class="row">
+    <button type="button" class="btn primary" id="share" hidden>Envoyer le PDF au responsable d'affaire</button>
+    <button type="button" class="btn" id="eml" hidden>Brouillon e-mail avec PDF (.eml)</button>
+    <a class="btn" id="pdflink" hidden target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le PDF</a>
+    <a class="btn" id="mailink" hidden target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir l'e-mail</a>
+    <button type="button" class="btn" id="pdf" hidden>Enregistrer le PDF</button>
+    <button type="button" class="btn" id="copy">Copier le résumé</button>
+  </div>
+  <div class="msg" id="msg2" role="status" aria-live="polite"></div>
+  <textarea class="copybox" id="copybox" readonly hidden aria-label="Résumé de la fiche"></textarea>
+  <div class="row" style="margin-top:4px">
+    <button type="button" class="btn ghost" id="newfiche">Nouvelle fiche</button>
+  </div>
+</section>
+
+<div class="foot">Le brouillon est conservé sur ce téléphone. Après validation, envoyez le PDF au responsable d'affaire avec le bouton prévu.<br>v13 – envoi du PDF à la validation</div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var DOCS = ["Plan de prévention", "PPSPS", "Mode opératoire", "Permis de feu", "Permis travaux en hauteur", "Permis espace confiné", "Consignation / déconsignation", "Autorisation de travaux"];
+  var RISQUES = ["Chute de hauteur", "Chute de plain-pied", "Coactivité / engins", "Risque électrique", "Manutention / charges", "Produits chimiques", "Bruit", "Poussières / fumées", "Projection", "Incendie / explosion", "Espace confiné", "Coupure / écrasement", "Travail isolé", "Températures extrêmes"];
+  var EPI = ["Casque", "Chaussures de sécurité", "Gants", "Lunettes", "Protection auditive", "Gilet haute visibilité", "Harnais antichute", "Masque / protection respiratoire", "Vêtement adapté", "Écran facial"];
+  var VERIFS = ["Habilitations et autorisations valides", "Matériel et équipements vérifiés", "Zone balisée / sécurisée", "Conditions météo compatibles", "Consignes d'urgence rappelées", "Intervenants informés des risques et de la co-activité"];
+  var STEPS = [["s1", "Identification"], ["s2", "Tâche"], ["s3", "Risques"], ["s4", "Urgence"], ["s5", "Signatures"], ["s5b", "Validation"]];
+  var KEY = "mat-fiche-v1", PREF = "mat-prefs-v1";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var S; // état de la fiche
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function stamp(d) { return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()); }
+  function frDate(iso) { if (!iso) return ""; var p = iso.split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+  function frDT(ts) { if (!ts) return ""; var d = new Date(ts); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+
+  function getPrefs() { try { return JSON.parse(localStorage.getItem(PREF) || "{}"); } catch (e) { return {}; } }
+  function setPrefs(p) { try { localStorage.setItem(PREF, JSON.stringify(p)); } catch (e) {} }
+
+  function blank() {
+    var pr = getPrefs();
+    return {
+      id: "MAT-" + stamp(new Date()), status: "Brouillon",
+      f: { client: "", site: "", affaire: "", date: today(), resp: pr.resp || "", tel: pr.tel || "", ra: "", raMail: "", hDeb: "", hFin: "",
+           tache: "", coact: "non", coactDet: "", docs: [], risques: [], risqueAutre: "", mesures: "", epi: [], epiAutre: "", verifs: [],
+           rass: "", sst: "" },
+      parts: [], respSig: null, openedAt: null, validatedAt: null, sendState: "", sentAt: null, sentTo: ""
+    };
+  }
+  function load() { try { var r = localStorage.getItem(KEY); if (r) { var o = JSON.parse(r); if (o && o.f && o.id) return o; } } catch (e) {} return blank(); }
+  var saveT;
+  function persist() { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function persistSoon() { clearTimeout(saveT); saveT = setTimeout(persist, 400); }
+  window.addEventListener("pagehide", persist);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) persist(); });
+
+  /* ---------- Construction des listes à cocher ---------- */
+  function buildGroup(name, items, kind) {
+    var host = document.querySelector('[data-group="' + name + '"]');
+    items.forEach(function (it, i) {
+      var l = document.createElement("label"); l.className = kind;
+      var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = name + "-" + i; inp.value = it;
+      var sp = document.createElement("span"); sp.textContent = it;
+      l.appendChild(inp); l.appendChild(sp); host.appendChild(l);
+      inp.addEventListener("change", function () {
+        var arr = S.f[name], k = arr.indexOf(it);
+        if (inp.checked && k < 0) arr.push(it);
+        if (!inp.checked && k >= 0) arr.splice(k, 1);
+        persist(); refresh();
+      });
+    });
+  }
+  buildGroup("docs", DOCS, "chip"); buildGroup("risques", RISQUES, "chip"); buildGroup("epi", EPI, "chip"); buildGroup("verifs", VERIFS, "check");
+
+  var stepsEl = $("steps");
+  STEPS.forEach(function (s, i) {
+    var b = document.createElement("button"); b.type = "button"; b.dataset.s = s[0];
+    var n = document.createElement("b"); n.textContent = String(i + 1);
+    b.appendChild(n); b.appendChild(document.createTextNode(s[1]));
+    b.addEventListener("click", function () { $(s[0]).scrollIntoView({ behavior: "smooth", block: "start" }); });
+    stepsEl.appendChild(b);
+  });
+
+  /* ---------- Liaison champs <-> état ---------- */
+  document.querySelectorAll("[data-k]").forEach(function (el) {
+    el.addEventListener("input", function () { S.f[el.dataset.k] = el.value; persistSoon(); refresh(); });
+  });
+  document.querySelectorAll('input[name="coact"]').forEach(function (el) {
+    el.addEventListener("change", function () { S.f.coact = el.value; persist(); refresh(); });
+  });
+
+  function fillFromState() {
+    document.querySelectorAll("[data-k]").forEach(function (el) { el.value = S.f[el.dataset.k] || ""; });
+    ["docs", "risques", "epi", "verifs"].forEach(function (g) {
+      document.querySelectorAll('[data-group="' + g + '"] input').forEach(function (i) { i.checked = S.f[g].indexOf(i.value) >= 0; });
+    });
+    $("coact-non").checked = S.f.coact !== "oui"; $("coact-oui").checked = S.f.coact === "oui";
+  }
+
+  /* ---------- Zones de signature ---------- */
+  function makePad(canvas, hint, onChange) {
+    var ctx = canvas.getContext("2d"), drawing = false, ink = false;
+    canvas.width = 640; canvas.height = 240;
+    function style() { ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b1b3a"; }
+    style();
+    function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; }
+    canvas.addEventListener("pointerdown", function (e) {
+      drawing = true; try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+      var p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + 0.1, p[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+      if (!ink) { ink = true; hint.hidden = true; onChange(); }
+      e.preventDefault();
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!drawing) return; var p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p[0], p[1]); e.preventDefault();
+    });
+    function stop() { drawing = false; }
+    canvas.addEventListener("pointerup", stop); canvas.addEventListener("pointercancel", stop); canvas.addEventListener("pointerleave", stop);
+    return {
+      clear: function () { ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; hint.hidden = false; onChange(); },
+      hasInk: function () { return ink; },
+      data: function () {
+        var t = document.createElement("canvas"); t.width = canvas.width; t.height = canvas.height;
+        var c = t.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, t.width, t.height); c.drawImage(canvas, 0, 0);
+        return t.toDataURL("image/jpeg", 0.88);
+      }
+    };
+  }
+  var pad1 = makePad($("pad1"), $("hint1"), function () { refresh(); });
+  var pad2c = makePad($("pad2"), $("hint2"), function () { refresh(); });
+  $("clear1").addEventListener("click", function () { pad1.clear(); });
+  $("clear2").addEventListener("click", function () { pad2c.clear(); });
+  ["p-nom", "p-ent", "p-hab"].forEach(function (id) { $(id).addEventListener("input", refresh); });
+  $("p-ok").addEventListener("change", refresh);
+
+  function say(el, text, err) { el.textContent = text || ""; el.className = "msg" + (err ? " err" : ""); }
+
+  $("add1").addEventListener("click", function () {
+    var nom = $("p-nom").value.trim();
+    if (!nom) { say($("msg1"), "Saisissez le nom et le prénom.", true); return; }
+    if (!$("p-ok").checked) { say($("msg1"), "Cochez l'engagement avant de signer.", true); return; }
+    if (!pad1.hasInk()) { say($("msg1"), "La signature est vide.", true); return; }
+    var dup = S.parts.some(function (p) { return p.nom.toLowerCase() === nom.toLowerCase(); });
+    if (dup) { say($("msg1"), "Cette personne a déjà signé.", true); return; }
+    S.parts.push({ nom: nom, ent: $("p-ent").value.trim(), hab: $("p-hab").value.trim(), sig: pad1.data(), at: Date.now() });
+    $("p-nom").value = ""; $("p-hab").value = ""; $("p-ok").checked = false; pad1.clear();
+    say($("msg1"), "Signature de " + nom + " enregistrée. Passez le téléphone à la personne suivante.");
+    persist(); refresh();
+  });
+
+  function confirmTap(btn, label, action) {
+    var armed = false, t;
+    btn.addEventListener("click", function () {
+      if (!armed) { armed = true; var old = btn.textContent; btn.textContent = label; t = setTimeout(function () { armed = false; btn.textContent = old; }, 3500); return; }
+      clearTimeout(t); armed = false; action();
+    });
+  }
+
+  function renderPeople() {
+    var ul = $("people"); ul.textContent = "";
+    S.parts.forEach(function (p, i) {
+      var li = document.createElement("li");
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = (i + 1) + ". " + p.nom;
+      var meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = [p.ent, p.hab].filter(Boolean).join(" · ") + (p.ent || p.hab ? " · " : "") + frDT(p.at);
+      var img = document.createElement("img"); img.src = p.sig; img.alt = "Signature de " + p.nom;
+      li.appendChild(nm); li.appendChild(meta); li.appendChild(img);
+      if (S.status !== "Validée") {
+        var del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "Retirer";
+        confirmTap(del, "Retirer ?", function () { S.parts.splice(i, 1); persist(); refresh(); });
+        li.appendChild(del);
+      }
+      ul.appendChild(li);
+    });
+    $("count").textContent = String(S.parts.length);
+    $("peopleEmpty").hidden = S.parts.length > 0;
+  }
+
+  /* ---------- Règles ---------- */
+  function missingOpen() {
+    var f = S.f, m = [];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.raMail.trim())) m.push("l'e-mail du responsable d'affaire (valide)");
+    if (!f.client.trim()) m.push("le client");
+    if (!f.site.trim()) m.push("le site");
+    if (!f.affaire.trim()) m.push("le numéro d'affaire");
+    if (!f.tache.trim()) m.push("la description de la tâche");
+    if (f.risques.length === 0 && !f.risqueAutre.trim()) m.push("au moins un risque");
+    if (!f.mesures.trim()) m.push("les mesures de prévention");
+    if (f.verifs.length < VERIFS.length) m.push("toutes les vérifications avant démarrage");
+    if (S.parts.length === 0) m.push("au moins un participant ayant signé");
+    if (!pad2c.hasInk()) m.push("la signature du responsable");
+    return m;
+  }
+  function list(el, intro, items) {
+    el.textContent = "";
+    if (!items.length) { el.hidden = true; return; }
+    el.hidden = false; el.appendChild(document.createTextNode(intro));
+    var ul = document.createElement("ul"); items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    el.appendChild(ul);
+  }
+
+  function sendLine() {
+    var el = $("msg3");
+    if (S.status !== "Validée") { say(el, ""); return; }
+    if (S.sendState === "sent") say(el, "✓ PDF partagé le " + frDT(S.sentAt) + " (destinataire prévu : " + S.f.raMail + ").");
+    else say(el, "Fiche validée. Envoyez le PDF à " + S.f.raMail + " avec le bouton ci-dessous.");
+  }
+
+  var lastPk = "";
+  function refresh() {
+    var f = S.f, validated = S.status === "Validée";
+    $("numfiche").textContent = S.id;
+    var st = $("status");
+    st.textContent = validated ? "Validée" : "Brouillon";
+    st.className = "pill" + (validated ? " ok" : "");
+    $("coactDetWrap").hidden = f.coact !== "oui";
+    $("lock").disabled = validated;
+
+    var done = {
+      s1: f.client.trim() && f.site.trim() && f.affaire.trim(),
+      s2: f.tache.trim(),
+      s3: (f.risques.length || f.risqueAutre.trim()) && f.mesures.trim() && f.verifs.length === VERIFS.length,
+      s4: f.rass.trim(), s5: S.parts.length > 0, s5b: validated
+    };
+    document.querySelectorAll(".steps button").forEach(function (b) { b.classList.toggle("done", !!done[b.dataset.s]); });
+
+    $("add1").disabled = validated;
+    $("clear1").disabled = $("add1").disabled;
+    var pk = S.parts.length + "|" + (validated ? 1 : 0);
+    if (pk !== lastPk) { lastPk = pk; renderPeople(); }
+
+    $("openForm").hidden = validated; $("openedBox").hidden = !validated; $("validHint").hidden = validated;
+    if (validated) { $("openedTxt").textContent = "Fiche validée le " + frDT(S.validatedAt); $("openedSig").src = S.respSig || ""; }
+    var mo = validated ? [] : missingOpen();
+    list($("missing"), "Pour valider la fiche, il manque :", mo);
+    $("open").disabled = mo.length > 0 || validated;
+    $("pdf").hidden = !(validated && canPdf());
+    $("share").hidden = !validated;
+    $("eml").hidden = !validated;
+    sendLine();
+    $("copy").hidden = false;
+  }
+
+  $("open").addEventListener("click", function () {
+    if (missingOpen().length) return;
+    S.respSig = pad2c.data(); S.validatedAt = Date.now(); S.openedAt = S.validatedAt; S.status = "Validée";
+    var p = getPrefs(); p.resp = S.f.resp; p.tel = S.f.tel; setPrefs(p);
+    S.sendState = ""; S.sentAt = null; S.sentTo = "";
+    persist(); refresh();
+    sendNow();
+    $("s5b").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  confirmTap($("newfiche"), "Effacer cette fiche ?", function () {
+    S = blank(); lastPk = ""; persist(); fillFromState(); pad1.clear(); pad2c.clear(); $("copybox").hidden = true; say($("msg2"), ""); say($("msg1"), "");
+    refresh(); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  /* ---------- Résumé texte ---------- */
+  function summary() {
+    var f = S.f, L = [];
+    L.push("FICHE DE MISE AU TRAVAIL " + S.id + " (" + S.status + ")");
+    L.push("Client : " + f.client + " | Site : " + f.site + " | Affaire : " + f.affaire);
+    L.push("Date : " + frDate(f.date) + (f.hDeb ? " | début " + frDate(f.hDeb) : "") + (f.hFin ? " - fin " + frDate(f.hFin) : ""));
+    L.push("Responsable : " + f.resp + (f.tel ? " (" + f.tel + ")" : "") + " | Responsable d'affaire : " + f.ra + (f.raMail ? " <" + f.raMail + ">" : ""));
+    L.push("Tâche : " + f.tache);
+    L.push("Co-activité : " + (f.coact === "oui" ? "oui" + (f.coactDet ? " (" + f.coactDet + ")" : "") : "non"));
+    if (f.docs.length) L.push("Documents : " + f.docs.join(", "));
+    L.push("Risques : " + f.risques.concat(f.risqueAutre ? ["Autre : " + f.risqueAutre] : []).join(", "));
+    L.push("Mesures : " + f.mesures);
+    L.push("EPI : " + f.epi.concat(f.epiAutre ? ["Autre : " + f.epiAutre] : []).join(", "));
+    L.push("Vérifications : " + f.verifs.length + "/" + VERIFS.length);
+    L.push("Point de rassemblement : " + f.rass + " | SST : " + f.sst);
+    L.push("Participants ayant signé (" + S.parts.length + ") :");
+    S.parts.forEach(function (p, i) { L.push("  " + (i + 1) + ". " + p.nom + (p.ent ? ", " + p.ent : "") + (p.hab ? " [" + p.hab + "]" : "") + " - " + frDT(p.at)); });
+    if (S.validatedAt) L.push("Validée le " + frDT(S.validatedAt));
+    return L.join("\n");
+  }
+  $("copy").addEventListener("click", function () {
+    var text = summary(), box = $("copybox");
+    function fallback() { box.hidden = false; box.value = text; box.focus(); box.select(); say($("msg2"), "Sélectionnez le texte ci-dessous pour le copier."); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { say($("msg2"), "Résumé copié."); }, fallback);
+      } else fallback();
+    } catch (e) { fallback(); }
+  });
+
+  /* ---------- PDF ---------- */
+  var downloads = null;
+  function canPdf() { return !!downloads; }
+  try {
+    if (window.claude && window.claude.use) {
+      window.claude.use("downloads").then(function (d) { downloads = d; refresh(); }, function () {});
+    }
+  } catch (e) {}
+
+  function clean(s) {
+    return String(s == null ? "" : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-")
+      .replace(/…/g, "...").replace(/œ/g, "oe").replace(/Œ/g, "OE").replace(/[^\n\x20-\x7E\xA0-\xFF]/g, "?");
+  }
+
+  /* ---------- Générateur PDF intégré (aucune bibliothèque externe) ---------- */
+  var MW1 = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,
+    667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,
+    556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  var MW2 = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,
+    722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,
+    556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  function MiniPDF() {
+    var PT = 72 / 25.4, PH = 297, pages = [""], cur = 0, fs = 10, font = "F1", lw = 0.2, dc = [128, 136, 144], fc = [255, 255, 255], tc = [0, 0, 0], imgs = [];
+    function n(v) { return String(Math.round(v * 100) / 100); }
+    function X(mm) { return n(mm * PT); }
+    function Y(mm) { return n((PH - mm) * PT); }
+    function col(a) { return a.map(function (v) { return n(v / 255); }).join(" "); }
+    function rgb(a) { return a.length === 1 ? [a[0], a[0], a[0]] : [a[0], a[1], a[2]]; }
+    function add(s) { pages[cur] += s + "\n"; }
+    function cw(ch) {
+      var c = ch.charCodeAt(0), t = font === "F2" ? MW2 : MW1;
+      if (c >= 32 && c <= 126) return t[c - 32];
+      if (c >= 192) { var b = ch.normalize("NFD").charCodeAt(0); if (b >= 32 && b <= 126) return t[b - 32]; }
+      return 556;
+    }
+    function width(s) { var w = 0; for (var i = 0; i < s.length; i++) w += cw(s[i]); return w * fs / 1000 / PT; }
+    function esc(s) {
+      var o = "";
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i), ch = s[i];
+        if (c > 255) { o += "?"; continue; }
+        if (ch === "\\" || ch === "(" || ch === ")") o += "\\" + ch;
+        else if (c < 32 || c > 126) o += "\\" + ("00" + c.toString(8)).slice(-3);
+        else o += ch;
+      }
+      return o;
+    }
+    var d = {
+      setLineWidth: function (w) { lw = w; },
+      setDrawColor: function () { dc = rgb([].slice.call(arguments)); },
+      setFillColor: function () { fc = rgb([].slice.call(arguments)); },
+      setTextColor: function () { tc = rgb([].slice.call(arguments)); },
+      setFont: function (name, style) { font = style === "bold" ? "F2" : style === "italic" ? "F3" : "F1"; },
+      setFontSize: function (s) { fs = s; },
+      splitTextToSize: function (text, max) {
+        var out = [];
+        String(text).split("\n").forEach(function (para) {
+          var words = para.split(" "), line = "";
+          words.forEach(function (w) {
+            var t = line ? line + " " + w : w;
+            if (width(t) <= max) { line = t; return; }
+            if (line) { out.push(line); line = ""; }
+            while (width(w) > max && w.length > 1) { var k = w.length - 1; while (k > 1 && width(w.slice(0, k)) > max) k--; out.push(w.slice(0, k)); w = w.slice(k); }
+            line = w;
+          });
+          out.push(line);
+        });
+        return out;
+      },
+      text: function (str, x, y, o) {
+        var lines = [];
+        (Array.isArray(str) ? str : [str]).forEach(function (s) { String(s).split("\n").forEach(function (l) { lines.push(l); }); });
+        lines.forEach(function (l, i) {
+          var xx = x; if (o && o.align === "right") xx = x - width(l);
+          add("BT /" + font + " " + n(fs) + " Tf " + col(tc) + " rg " + X(xx) + " " + Y(y + i * fs * 1.15 / PT) + " Td (" + esc(l) + ") Tj ET");
+        });
+      },
+      rect: function (x, y, w, h, st) {
+        var f = st === "F" || st === "FD", s = st !== "F";
+        add(col(fc) + " rg " + col(dc) + " RG " + n(lw * PT) + " w " + X(x) + " " + Y(y + h) + " " + n(w * PT) + " " + n(h * PT) + " re " + (f && s ? "B" : f ? "f" : "S"));
+      },
+      line: function (x1, y1, x2, y2) { add(col(dc) + " RG " + n(lw * PT) + " w " + X(x1) + " " + Y(y1) + " m " + X(x2) + " " + Y(y2) + " l S"); },
+      addPage: function () { pages.push(""); cur = pages.length - 1; },
+      setPage: function (i) { cur = i - 1; },
+      getNumberOfPages: function () { return pages.length; },
+      addImage: function (url, fmt, x, y, w, h) {
+        var m = /^data:image\/jpe?g;base64,(.+)$/.exec(url || "");
+        if (!m) throw new Error("jpeg requis");
+        var bin = atob(m[1]), b = new Uint8Array(bin.length), i = 0, iw = 0, ih = 0, nc = 3;
+        for (i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+        for (i = 2; i < b.length - 9;) {
+          if (b[i] !== 0xFF) { i++; continue; }
+          var mk = b[i + 1];
+          if (mk >= 0xC0 && mk <= 0xCF && mk !== 0xC4 && mk !== 0xC8 && mk !== 0xCC) { ih = b[i + 5] * 256 + b[i + 6]; iw = b[i + 7] * 256 + b[i + 8]; nc = b[i + 9]; break; }
+          i += 2 + b[i + 2] * 256 + b[i + 3];
+        }
+        if (!iw) throw new Error("jpeg illisible");
+        imgs.push({ b: b, w: iw, h: ih, nc: nc });
+        add("q " + n(w * PT) + " 0 0 " + n(h * PT) + " " + X(x) + " " + Y(y + h) + " cm /Im" + imgs.length + " Do Q");
+      },
+      output: function () {
+        var chunks = [], len = 0, offs = [];
+        function put(x) { if (typeof x === "string") { var a = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) a[i] = x.charCodeAt(i) & 255; x = a; } chunks.push(x); len += x.length; }
+        function obj(id, body) { offs[id] = len; put(id + " 0 obj\n" + body + "\nendobj\n"); }
+        var nImg = imgs.length, first = 6 + nImg, kids = [];
+        pages.forEach(function (_, i) { kids.push((first + i * 2) + " 0 R"); });
+        put("%PDF-1.4\n");
+        obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+        obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>");
+        obj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+        obj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+        obj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+        imgs.forEach(function (im, i) {
+          var id = 6 + i;
+          offs[id] = len;
+          put(id + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /" + (im.nc === 1 ? "DeviceGray" : "DeviceRGB") + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.b.length + " >>\nstream\n");
+          put(im.b); put("\nendstream\nendobj\n");
+        });
+        var xo = imgs.map(function (_, i) { return "/Im" + (i + 1) + " " + (6 + i) + " 0 R"; }).join(" ");
+        pages.forEach(function (c, i) {
+          var pid = first + i * 2, cid = pid + 1;
+          obj(pid, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << " + xo + " >> >> /Contents " + cid + " 0 R >>");
+          obj(cid, "<< /Length " + c.length + " >>\nstream\n" + c + "endstream");
+        });
+        var total = first + pages.length * 2, xr = len;
+        put("xref\n0 " + total + "\n0000000000 65535 f \n");
+        for (var k = 1; k < total; k++) put(("0000000000" + offs[k]).slice(-10) + " 00000 n \n");
+        put("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF");
+        var all = new Uint8Array(len), p = 0;
+        chunks.forEach(function (c) { all.set(c, p); p += c.length; });
+        return all.buffer;
+      }
+    };
+    return d;
+  }
+  function toJpeg(u) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { var c = document.createElement("canvas"); c.width = im.width; c.height = im.height; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); res(c.toDataURL("image/jpeg", 0.88)); };
+      im.onerror = function () { res(u); };
+      im.src = u;
+    });
+  }
+  function migrateSigs() {
+    var jobs = [];
+    S.parts.forEach(function (p) { if (p.sig && p.sig.indexOf("data:image/png") === 0) jobs.push(toJpeg(p.sig).then(function (v) { p.sig = v; })); });
+    if (S.respSig && S.respSig.indexOf("data:image/png") === 0) jobs.push(toJpeg(S.respSig).then(function (v) { S.respSig = v; }));
+    if (jobs.length) Promise.all(jobs).then(function () { persist(); lastPk = ""; refresh(); });
+  }
+
+  function buildPdf() {
+    var doc = new MiniPDF();
+    var M = 14, W = 182, PH = 297, y = M, NAVY = [31, 58, 95], f = S.f;
+    doc.setLineWidth(0.2); doc.setDrawColor(128, 136, 144);
+    function need(h) { if (y + h > PH - 14) { doc.addPage(); y = M; } }
+    function bar(t) {
+      need(14); y += 2; doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(M, y, W, 6.5, "F");
+      doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(clean(t), M + 2, y + 4.6);
+      doc.setTextColor(20); y += 6.5;
+    }
+    function grid(rows) {
+      doc.setFontSize(9);
+      rows.forEach(function (r) {
+        var vl = r.map(function (c) { return doc.splitTextToSize(clean(c[1]) || " ", 61 - 3); });
+        var ll = r.map(function (c) { return doc.splitTextToSize(clean(c[0]), 30 - 3); });
+        var h = 7;
+        r.forEach(function (c, i) { h = Math.max(h, vl[i].length * 4 + 3, ll[i].length * 4 + 3); });
+        need(h); var x = M;
+        r.forEach(function (c, i) {
+          doc.setFillColor(238, 242, 247); doc.rect(x, y, 30, h, "FD");
+          doc.setFont("helvetica", "bold"); doc.text(ll[i], x + 1.5, y + 4.5);
+          doc.setFont("helvetica", "normal"); doc.rect(x + 30, y, 61, h, "S"); doc.text(vl[i], x + 31.5, y + 4.5);
+          x += 91;
+        });
+        y += h;
+      });
+    }
+    function box(label, text, minH) {
+      doc.setFontSize(9);
+      need(6.5 + minH); doc.setFillColor(238, 242, 247); doc.rect(M, y, W, 6.5, "FD");
+      doc.setFont("helvetica", "bold"); doc.text(clean(label), M + 1.5, y + 4.5); y += 6.5;
+      var lines = doc.splitTextToSize(clean(text), W - 4), h = Math.max(minH, lines.length * 4 + 3);
+      need(h); doc.setFont("helvetica", "normal"); doc.rect(M, y, W, h, "S"); doc.text(lines, M + 2, y + 4.5); y += h;
+    }
+    function checks(items, sel, cols) {
+      var cw = W / cols, rows = Math.ceil(items.length / cols);
+      doc.setFontSize(8.5); doc.setFont("helvetica", "normal");
+      for (var r = 0; r < rows; r++) {
+        var hh = 6.5, parts = [];
+        for (var c = 0; c < cols; c++) {
+          var it = items[c * rows + r];
+          if (it !== undefined) { var ln = doc.splitTextToSize(clean(it), cw - 9); hh = Math.max(hh, ln.length * 3.8 + 2.6); parts.push([c, it, ln]); }
+        }
+        need(hh);
+        parts.forEach(function (p) {
+          var x = M + p[0] * cw; doc.rect(x, y, cw, hh, "S");
+          var bx = x + 1.8, by = y + 2; doc.rect(bx, by, 3, 3, "S");
+          if (sel.indexOf(p[1]) >= 0) { doc.setLineWidth(0.5); doc.line(bx + 0.4, by + 0.4, bx + 2.6, by + 2.6); doc.line(bx + 2.6, by + 0.4, bx + 0.4, by + 2.6); doc.setLineWidth(0.2); }
+          doc.text(p[2], x + 6.5, y + 4.4);
+        });
+        y += hh;
+      }
+    }
+    function sub(t) { need(8); doc.setFont("helvetica", "bold"); doc.setFontSize(9); y += 2.5; doc.text(clean(t), M, y + 2); y += 3.5; }
+
+    // En-tête
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(M, y, W, 15, "F");
+    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("FICHE DE MISE AU TRAVAIL", M + 3, y + 7);
+    doc.setFontSize(8.5); doc.setFont("helvetica", "normal"); doc.text("Référentiel MASE 2024 - " + clean(S.status), M + 3, y + 12);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(clean(S.id), M + W - 3, y + 7, { align: "right" });
+    doc.setTextColor(20); y += 15;
+
+    bar("1. IDENTIFICATION DE L'INTERVENTION");
+    grid([
+      [["Client", f.client], ["Site", f.site]],
+      [["N° d'affaire", f.affaire], ["Date d'intervention", frDate(f.date)]],
+      [["Responsable de l'intervention", f.resp], ["Téléphone", f.tel]],
+      [["Responsable d'affaire", f.ra], ["E-mail", f.raMail]],
+      [["Date de début prévue", frDate(f.hDeb)], ["Date de fin prévue", frDate(f.hFin)]]
+    ]);
+    bar("2. DESCRIPTION DE LA TÂCHE");
+    box("Travaux à réaliser, matériel utilisé, mode opératoire :", f.tache, 16);
+    box("Co-activité", f.coact === "oui" ? "Oui" + (f.coactDet ? " - " + f.coactDet : "") : "Non", 4);
+    sub("Documents associés :"); checks(DOCS, f.docs, 4);
+
+    bar("3. ANALYSE DES RISQUES ET MESURES DE PRÉVENTION");
+    sub("Risques identifiés :");
+    var rl = RISQUES.concat(["Autre : " + (f.risqueAutre || "____________")]), rs = f.risques.slice(); if (f.risqueAutre) rs.push(rl[rl.length - 1]);
+    checks(rl, rs, 4);
+    y += 2; box("Mesures de prévention mises en œuvre :", f.mesures, 16);
+    sub("Équipements de protection individuelle (EPI) obligatoires :");
+    var el = EPI.concat(["Autre : " + (f.epiAutre || "____________")]), es = f.epi.slice(); if (f.epiAutre) es.push(el[el.length - 1]);
+    checks(el, es, 4);
+    sub("Vérifications avant démarrage :"); checks(VERIFS, f.verifs, 2);
+
+    bar("4. URGENCE");
+    grid([
+      [["Urgences", "SAMU 15 - Pompiers 18 - Police 17 - Européen 112"], ["Point de rassemblement", f.rass]],
+      [["Secouriste (SST) présent", f.sst], ["Téléphone du responsable", f.tel]]
+    ]);
+
+    bar("5. ENGAGEMENT ET SIGNATURES DES INTERVENANTS");
+    doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
+    var eng = doc.splitTextToSize("J'ai pris connaissance des risques et des mesures de prévention de cette intervention, je dispose des habilitations nécessaires, et je peux arrêter le travail en cas de danger (droit d'alerte et de retrait).", W - 4);
+    need(eng.length * 3.8 + 3); doc.setFillColor(255, 247, 224); doc.rect(M, y, W, eng.length * 3.8 + 3, "FD"); doc.text(eng, M + 2, y + 4); y += eng.length * 3.8 + 3;
+    var cols = [8, 50, 38, 46, 40], hd = ["N°", "Nom et prénom", "Entreprise", "Habilitations", "Signature"];
+    function tableHead() {
+      need(7); var x = M; doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
+      hd.forEach(function (t, i) { doc.setFillColor(220, 230, 242); doc.rect(x, y, cols[i], 6.5, "FD"); doc.text(t, x + 1.5, y + 4.4); x += cols[i]; });
+      y += 6.5;
+    }
+    tableHead();
+    S.parts.forEach(function (p, i) {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
+      var rh = 16;
+      if (y + rh > PH - 14) { doc.addPage(); y = M; tableHead(); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); }
+      var x = M;
+      var cells = [String(i + 1), clean(p.nom) + "\n" + frDT(p.at), clean(p.ent), clean(p.hab), ""];
+      cells.forEach(function (t, k) {
+        doc.rect(x, y, cols[k], rh, "S");
+        if (t) doc.text(doc.splitTextToSize(t, cols[k] - 3).slice(0, 4), x + 1.5, y + 4.2);
+        x += cols[k];
+      });
+      try { doc.addImage(p.sig, "JPEG", M + cols[0] + cols[1] + cols[2] + cols[3] + 2, y + 1.2, 36, 13.5); } catch (e) {}
+      y += rh;
+    });
+    y += 3; need(24);
+    var rx = M; var rc = [70, 50, 62], rt = ["Responsable de l'intervention", "Validation de la fiche", "Signature du responsable"];
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
+    rt.forEach(function (t, i) { doc.setFillColor(220, 230, 242); doc.rect(rx, y, rc[i], 6.5, "FD"); doc.text(t, rx + 1.5, y + 4.4); rx += rc[i]; });
+    y += 6.5; rx = M; doc.setFont("helvetica", "normal");
+    rc.forEach(function (w, i) { doc.rect(rx, y, w, 17, "S"); rx += w; });
+    doc.text(clean(f.resp), M + 1.5, y + 5); doc.text(frDT(S.validatedAt), M + rc[0] + 1.5, y + 5);
+    if (S.respSig) { try { doc.addImage(S.respSig, "JPEG", M + rc[0] + rc[1] + 2, y + 1.5, 40, 15); } catch (e) {} }
+    y += 17;
+
+    var n = doc.getNumberOfPages();
+    for (var i = 1; i <= n; i++) {
+      doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text(clean(S.id) + " - MASE 2024", M, 290); doc.text("Page " + i + "/" + n, M + W, 290, { align: "right" });
+    }
+    return doc;
+  }
+
+  function savePdf() {
+    if (!canPdf()) { say($("msg2"), "L'export PDF n'est pas disponible ici. Copiez le résumé.", true); return; }
+    try {
+      var doc = buildPdf();
+      var name = pdfName();
+      say($("msg2"), "Préparation du PDF…");
+      downloads.save({ filename: name, data: doc.output("arraybuffer") }).then(
+        function () { say($("msg2"), "PDF enregistré : " + name); },
+        function (e) { say($("msg2"), e && e.code === "declined" ? "Enregistrement refusé. Appuyez sur « Enregistrer le PDF » pour réessayer." : "Le PDF n'a pas pu être enregistré.", true); }
+      );
+    } catch (e) { say($("msg2"), "Erreur pendant la création du PDF.", true); }
+  }
+  $("pdf").addEventListener("click", savePdf);
+
+
+  /* ---------- Envoi du PDF au responsable d'affaire (partage du téléphone) ---------- */
+  function pdfName() { return (S.id + "-" + (S.f.affaire || "fiche")).replace(/[^A-Za-z0-9._-]+/g, "_") + ".pdf"; }
+  function mailText() {
+    var f = S.f;
+    return {
+      subject: "Fiche de mise au travail " + S.id + " - " + f.client + " / " + f.site + " - Affaire " + f.affaire,
+      body: "Bonjour,\n\nVeuillez trouver ci-joint la fiche de mise au travail " + S.id + " validée le " + frDT(S.validatedAt) + ".\n" +
+            "Client : " + f.client + "\nSite : " + f.site + "\nAffaire : " + f.affaire + "\nResponsable : " + f.resp + (f.tel ? " (" + f.tel + ")" : "") +
+            "\nSignataires : " + S.parts.length + "\n\nCordialement"
+    };
+  }
+  var why = "";
+  function diag() {
+    var fr = "?"; try { fr = window.top === window.self ? "non" : "oui"; } catch (e) { fr = "oui"; }
+    return "h=" + location.host + ", https=" + (window.isSecureContext ? "oui" : "non") + ", cadre=" + fr + ", share=" + (navigator.share ? "oui" : "non") + ", canShare=" + (navigator.canShare ? "oui" : "non");
+  }
+  function mailFallback(m) {
+    var href = "mailto:" + encodeURIComponent(S.f.raMail.trim()) + "?subject=" + encodeURIComponent(m.subject) +
+      "&body=" + encodeURIComponent(m.body + "\n\n(Joindre le PDF " + pdfName() + " enregistré sur l'appareil.)");
+    function openMail() { try { var pl = $("pdflink"); pl.href = URL.createObjectURL(new Blob([ab2], { type: "application/pdf" })); pl.hidden = false; } catch (e) {} var a = $("mailink"); a.href = href; a.hidden = false; try { window.location.href = href; } catch (e) {} say($("msg2"), "Le PDF " + pdfName() + " n'a peut-être pas pu être enregistré : dans un cadre sans téléchargement (aperçu SharePoint, Teams), aucun fichier n'est créé. Ouvrez la page depuis son adresse web directe ou depuis un PC pour envoyer le PDF. Le bouton « Ouvrir l'e-mail » prépare seulement le message pour " + S.f.raMail + "." + (why ? " [Partage indisponible : " + why + " | " + diag() + "]" : ""));  }
+    var ab2 = buildPdf().output("arraybuffer");
+    if (canPdf()) {
+      downloads.save({ filename: pdfName(), data: ab2 }).then(openMail,
+        function () { say($("msg2"), "PDF non enregistré : l'e-mail ne peut pas être préparé.", true); });
+    } else {
+      try {
+        var u = URL.createObjectURL(new Blob([ab2], { type: "application/pdf" })), dl = document.createElement("a");
+        dl.href = u; dl.download = pdfName(); document.body.appendChild(dl); dl.click(); dl.remove();
+      } catch (e) {}
+      openMail();
+    }
+  }
+  function sendNow() {
+    var m = mailText(), ab, file = null;
+    try { ab = buildPdf().output("arraybuffer"); } catch (e) { say($("msg2"), "Erreur pendant la création du PDF.", true); return; }
+    try { file = new File([ab], pdfName(), { type: "application/pdf" }); } catch (e) {}
+    if (file && navigator.share) {
+      say($("msg2"), "Choisissez votre messagerie, puis le destinataire : " + S.f.raMail);
+      navigator.share({ files: [file], title: m.subject, text: m.body }).then(
+        function () { S.sendState = "sent"; S.sentAt = Date.now(); S.sentTo = S.f.raMail; persist(); refresh(); say($("msg2"), ""); },
+        function (e) { if (e && e.name === "AbortError") say($("msg2"), "Partage annulé."); else { why = (e && e.name) || "erreur"; mailFallback(m); } });
+    } else { why = !navigator.share ? "navigator.share absent" : !file ? "fichier impossible" : "fichiers non acceptés"; mailFallback(m); }
+  }
+  $("share").addEventListener("click", sendNow);
+
+  /* ---------- Brouillon e-mail .eml (PDF déjà joint) ---------- */
+  function b64Bytes(ab) { var b = new Uint8Array(ab), s = "", n = 0x8000; for (var i = 0; i < b.length; i += n) s += String.fromCharCode.apply(null, b.subarray(i, i + n)); return btoa(s); }
+  function b64Text(t) { return btoa(unescape(encodeURIComponent(t))); }
+  function wrap76(s) { return s.replace(/.{1,76}/g, "$&\r\n"); }
+  function buildEml(ab, m) {
+    var bd = "----=_mat_" + Date.now().toString(36), nm = pdfName();
+    return [
+      "X-Unsent: 1", "To: " + S.f.raMail.trim(), "Subject: =?UTF-8?B?" + b64Text(m.subject) + "?=", "MIME-Version: 1.0",
+      "Content-Type: multipart/mixed; boundary=\"" + bd + "\"", "",
+      "--" + bd, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap76(b64Text(m.body)),
+      "--" + bd, "Content-Type: application/pdf; name=\"" + nm + "\"", "Content-Transfer-Encoding: base64",
+      "Content-Disposition: attachment; filename=\"" + nm + "\"", "", wrap76(b64Bytes(ab)),
+      "--" + bd + "--", ""
+    ].join("\r\n");
+  }
+  $("eml").addEventListener("click", function () {
+    try {
+      var eml = buildEml(buildPdf().output("arraybuffer"), mailText());
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([eml], { type: "message/rfc822" })); a.download = pdfName().replace(/\.pdf$/, "") + ".eml";
+      document.body.appendChild(a); a.click(); a.remove();
+      say($("msg2"), "Brouillon téléchargé : ouvrez le fichier .eml, il s'ouvre dans votre messagerie avec le PDF joint.");
+    } catch (e) { say($("msg2"), "Brouillon e-mail impossible ici.", true); }
+  });
+
+  /* ---------- Démarrage ---------- */
+  S = load(); fillFromState(); migrateSigs();
+  if (S.respSig && S.openedAt) { /* signature responsable déjà figée */ }
+  refresh();
+})();
+</script>
+
+
+<div class="mobile-v2-bar"><button type="button" onclick="document.getElementById('photosV2').click()">Photo chantier</button><button type="button" onclick="document.getElementById('pdf')&&document.getElementById('pdf').click()">PDF</button></div>
+<input id="photosV2" type="file" accept="image/*" capture="environment" multiple hidden>
+<script>
+window.MATV2={photos:[]};
+document.getElementById('photosV2').addEventListener('change',e=>{MATV2.photos=[...e.target.files];alert(MATV2.photos.length+' photo(s) enregistrée(s) pour la V2');});
+</script>
+</body></html>
