@@ -302,7 +302,7 @@ button.btn:disabled { opacity: .45; cursor: not-allowed; }
   </div>
 </section>
 
-<div class="foot">Le brouillon est conservé sur ce téléphone. Après validation, envoyez le PDF au responsable d'affaire avec le bouton prévu.<br>v15 – envoi du PDF à la validation</div>
+<div class="foot">Le brouillon est conservé sur ce téléphone. Après validation, envoyez le PDF au responsable d'affaire avec le bouton prévu.<br>v16 – envoi du PDF à la validation</div>
 </main>
 
 <script>
@@ -911,10 +911,10 @@ button.btn:disabled { opacity: .45; cursor: not-allowed; }
             "\nSignataires : " + S.parts.length + "\n\nCordialement"
     };
   }
-  var why = "";
+  var why = "", lastSize = 0;
   function diag() {
     var fr = "?"; try { fr = window.top === window.self ? "non" : "oui"; } catch (e) { fr = "oui"; }
-    return "h=" + location.host + ", https=" + (window.isSecureContext ? "oui" : "non") + ", cadre=" + fr + ", share=" + (navigator.share ? "oui" : "non") + ", canShare=" + (navigator.canShare ? "oui" : "non");
+    return "h=" + location.host + ", https=" + (window.isSecureContext ? "oui" : "non") + ", cadre=" + fr + ", share=" + (navigator.share ? "oui" : "non") + ", canShare=" + (navigator.canShare ? "oui" : "non") + ", activ=" + (navigator.userActivation ? (navigator.userActivation.isActive ? "oui" : "non") : "?") + (lastSize ? ", pdf=" + Math.round(lastSize / 1024) + "Ko" : "");
   }
   function mailFallback(m) {
     var href = "mailto:" + encodeURIComponent(S.f.raMail.trim()) + "?subject=" + encodeURIComponent(m.subject) +
@@ -938,9 +938,16 @@ button.btn:disabled { opacity: .45; cursor: not-allowed; }
     try { file = new File([ab], pdfName(), { type: "application/pdf" }); } catch (e) {}
     if (file && navigator.share) {
       say($("msg2"), "Choisissez votre messagerie, puis le destinataire : " + S.f.raMail);
-      navigator.share({ files: [file], title: m.subject, text: m.body }).then(
-        function () { S.sendState = "sent"; S.sentAt = Date.now(); S.sentTo = S.f.raMail; persist(); refresh(); say($("msg2"), ""); },
-        function (e) { if (e && e.name === "AbortError") say($("msg2"), "Partage annulé."); else { why = (e && e.name) || "erreur"; mailFallback(m); } });
+      lastSize = ab.byteLength;
+      var okShare = function () { S.sendState = "sent"; S.sentAt = Date.now(); S.sentTo = S.f.raMail; persist(); refresh(); say($("msg2"), ""); };
+      var failShare = function (e) { if (e && e.name === "AbortError") say($("msg2"), "Partage annulé."); else { why = (e && e.name) || "erreur"; mailFallback(m); } };
+      var actNow = navigator.userActivation ? navigator.userActivation.isActive : true;
+      navigator.share({ files: [file], title: m.subject, text: m.body }).then(okShare, function (e) {
+        if (e && e.name === "NotAllowedError" && actNow) {
+          // 2e essai avec le fichier seul (certaines versions d'Android refusent fichier + texte)
+          navigator.share({ files: [file] }).then(okShare, failShare);
+        } else failShare(e);
+      });
     } else { why = !navigator.share ? "navigator.share absent" : !file ? "fichier impossible" : "fichiers non acceptés"; mailFallback(m); }
   }
   $("share").addEventListener("click", sendNow);
